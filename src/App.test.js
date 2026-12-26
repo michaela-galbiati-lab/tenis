@@ -38,3 +38,23 @@ test('product selection requires size, adds and stores bag',()=>{
   expect(screen.getByRole('status')).toHaveTextContent('Modelo adicionado');
   expect(JSON.parse(localStorage.getItem('solea-demo-bag-v1'))).toEqual([{id:'nude-runner',size:37,qty:1}]);
 });
+
+test('checkout validates demo consent and shows persisted receipt from API',async()=>{
+ window.location.hash='/finalizar';
+ localStorage.setItem('solea-demo-bag-v1',JSON.stringify([{id:'nude-runner',size:37,qty:1}]));
+ const order={id:'b20b130a-1f72-4cdd-a35d-6c471432a016',createdAt:'2026-12-25T00:00:00Z',count:1,shipping:'padrao',payment:'pix-demo',shippingCost:1990,total:36980,items:[{id:'nude-runner',name:'Solea Nude Runner',size:37,qty:1,price:34990}]};
+ const previousFetch=global.fetch,previousCrypto=global.crypto;
+ global.crypto={randomUUID:()=> '72dec2f2-2544-4c11-841b-11a5ec4899c7'};
+ global.fetch=jest.fn().mockResolvedValueOnce({ok:true,json:async()=>({orders:[],stock:{'nude-runner:37':12}})}).mockResolvedValueOnce({ok:true,json:async()=>({order})});
+ try{
+ render(<App/>);
+ const checkbox=screen.getByRole('checkbox');
+ await screen.findByText(/12 disponíveis/);
+ const submit=screen.getByRole('button',{name:/Concluir demonstração/});expect(submit).toBeDisabled();
+ fireEvent.click(checkbox);expect(submit).toBeEnabled();
+ fireEvent.click(submit);
+ expect(await screen.findByText(/Pedido demonstrativo registrado/)).toBeInTheDocument();
+ expect(JSON.parse(global.fetch.mock.calls[1][1].body).ack).toBe(true);
+ expect(JSON.parse(localStorage.getItem('solea-demo-bag-v1'))).toEqual([]);
+ }finally{global.fetch=previousFetch;global.crypto=previousCrypto}
+});

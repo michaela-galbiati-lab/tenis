@@ -1,0 +1,1 @@
+{"framework":null,"buildCommand":"npm run build","installCommand":"npm install --legacy-peer-deps --no-audit --no-fund","outputDirectory":"build","functions":{"api/orders.js":{"maxDuration":15}}}
