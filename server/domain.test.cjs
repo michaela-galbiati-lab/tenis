@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {validate,inventory}=require('./domain.cjs');const {randomUUID}=require('node:crypto');
+const body=()=>({requestId:randomUUID(),payment:'pix-demo',shipping:'padrao',ack:true,cart:[{id:'nude-runner',size:37,qty:2,price:1}]});
+test('server computes total independently of client prices',()=>{const r=validate(body());assert.equal(r.total,71970);assert.equal(r.count,2)});
+test('rejects invalid SKU, size, count, duplicates and methods',()=>{for(const row of [{id:'fake',size:37,qty:1},{id:'nude-runner',size:99,qty:1},{id:'nude-runner',size:37,qty:100}])assert.throws(()=>validate({...body(),cart:[row]}));assert.throws(()=>validate({...body(),cart:[...body().cart,...body().cart]}));assert.throws(()=>validate({...body(),payment:'real'}));assert.throws(()=>validate({...body(),ack:false}))});
+test('inventory uses isolated purchase history and server quantity',()=>{const r=validate(body());assert.equal(inventory([r])['nude-runner:37'],10);assert.equal(inventory([])['nude-runner:37'],12);assert.equal(Object.keys(inventory([])).length,135)});
